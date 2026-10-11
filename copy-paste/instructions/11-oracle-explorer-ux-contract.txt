@@ -1,0 +1,89 @@
+ORACLE EXPLORER — DESCRIPTION EDITING UX
+Design proposal, 11 October 2026. All names, counts and statistics are illustrative.
+These mockups are design artifacts, not implemented application screens.
+
+NAVIGATION
+Keep the Admin > Datasources shell. The local explorer tree contains:
+Datasource > Database > Schema/User > Table or View. No columns in the tree.
+The plus/minus control expands children; the name selects the detail panel.
+Selecting the datasource or Back to datasource returns to the existing cards.
+Initial incomplete discovery: database disabled, no expansion/navigation.
+Later refresh or source outage: previously completed catalogue remains browsable.
+Tree branches load on demand, with local loading/error/retry and empty states.
+Keep selection, scroll position, tabs and open branches stable during polling.
+
+INITIAL PIPELINE
+Connectivity > structural discovery > curated statistics/metadata > descriptions.
+Structural completion unlocks browsing. Missing descriptions are not blocking.
+Descriptions: table/column batches, then schema summaries, then database summary.
+No task per column. Wide tables can be batched. Source examples are synthetic.
+Initial generated descriptions are saved automatically, not shown as drafts.
+Agreed operating assumption: administrators begin editing after the full catalogue
+and all initial descriptions are complete. No initial-enrichment concurrent-edit
+protection flow or extra status is proposed in this pack.
+Screen 15 illustrates browsing before enrichment completes, not admin editing.
+
+EDITING
+Database/schema: description editor with Generate with AI, Save and Discard.
+Table/view: Overview and Columns tabs. Overview edits that object's description.
+Columns: one description editor and Save per column. Attributes/statistics read-only.
+Enable Save only when the current text differs from the last saved text.
+Reverting to the saved text clears the dirty state. Failed saves retain the draft.
+Save all changes (N) applies to all dirty columns in the selected table, including
+columns hidden by its name filter. It never saves other tables or the table's own
+Overview description. Single-column Save reduces N and leaves other drafts intact.
+Discard changes restores column drafts to their saved text. Overview saves/discards
+its own description. Switching tabs preserves drafts. Leaving the entity with
+unsaved edits asks Stay or Discard. No silent loss of edits.
+All-saved and unchanged states disable save/discard actions.
+Screen 07 follows screen 06. Screen 13 shows all those manual edits saved.
+Screen 16 guards navigation across both tabs. Keep one selected-table editing
+session, not a multi-table unsaved draft manager.
+
+AI REGENERATION
+One context dialog, with an optional multiline text box. Context need not be stored
+as a new entity attribute. Reuse curated metadata and known structure as input.
+Table scope: this table / all its columns / this table and all its columns.
+Schema scope: this schema description only; not its descendants.
+Database scope: this database description only, using the same dialog pattern.
+Scope is visible and explicit. Do not regenerate descriptions across a datasource.
+Regeneration returns editable drafts, never automatically overwrites saved text.
+Show existing text while working; temporarily disable editing/generation/save
+within the affected scope. Other explorer content remains available.
+If drafts already exist in the scope, confirm replacing those drafts before
+starting regeneration. This is distinct from the initial-pipeline assumption.
+Generated drafts identical to saved text do not enable Save.
+Use the same visible label, Unsaved changes, for manual and generated edits.
+Do not show AI drafts ready or AI draft labels in the editor.
+Table+columns generation marks the Overview tab as dirty. Save all in Columns does
+not save that Overview draft. The table description has its own Save.
+On generation failure, leave saved text/drafts intact; allow Generate to retry.
+Retain context during retry. Do not display technical stack traces.
+Screens 08 > 10 > 11/12 illustrate generation; screen 14 illustrates failure.
+Use accepted background jobs and short polling, not long HTTP generation or SSE.
+Running jobs can outlive navigation. Results belong to requesting user and entity.
+Recover on return; saved/discarded proposals must not reappear.
+
+STATISTICS SCOPE
+Statistics in artwork are illustrative, not an approved datatype collection policy.
+Exact metrics, sampling, thresholds and source-query budgets are deferred.
+
+DISPLAY
+Same purple/neutral theme as datasource onboarding. No audit history or raw JSON.
+Read-only metadata is presented as labelled values. Unknown values are not zero.
+Column stats can expand. Keys/relationships and indexes are expandable sections
+inside table Overview; composite key/relationship order must remain meaningful.
+Views use the same two tabs; do not invent unavailable row counts/indexes.
+Status order remains Connectivity, Schema, Metadata. Reuse short hover/focus
+tooltips from the approved datasource screens rather than introducing a new style.
+Do not show connectivity schedule or initial-discovery statements by the refresh
+selector. Schema/metadata refresh choices: Off, 24 hours, 7 days, 30 days.
+Name/type/source structure is read-only. These actions update catalogue descriptions,
+not comments or data in the source Oracle database.
+
+ACCESSIBILITY / IMPLEMENTATION HANDOFF
+Give tree controls separate expand/select keyboard behavior and accessible names.
+Use proper tabs and labelled text areas; don't rely on colour alone for dirty state.
+Disable save actions semantically as well as visually. Announce save/generate
+outcomes without moving focus. Preserve drafts on errors and return focus on dialog
+close. No new application endpoints or models are implemented by this design pack.
