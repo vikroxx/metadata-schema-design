@@ -1,0 +1,82 @@
+[
+  {
+    "screen": "01-database-overview",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "02-schema-edit",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "03-table-overview",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "04-view-overview",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "05-columns-saved",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "06-columns-edited",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "07-individual-save",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "08-generate-table-columns",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "09-generate-schema",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "10-generation-running",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "11-generated-column-drafts",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "12-generated-table-draft",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "13-all-columns-saved",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "14-generation-failed",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "15-enrichment-browsing",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "16-unsaved-navigation",
+    "width": 3200,
+    "height": 2640
+  }
+]

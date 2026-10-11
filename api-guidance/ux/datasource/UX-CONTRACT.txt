@@ -1,0 +1,83 @@
+FINAL DATASOURCE AND ORACLE ONBOARDING UX
+11 October 2026 — illustrative data; design artifacts, not implemented screens.
+
+01 Home: mixed engines, clickable/hoverable datasource cards. Entity counts only:
+Oracle databases; ES nonzero Index/datastream/alias counts; Neo4j graph databases.
+ES empty state reads 0 Index. No progress status, Open button, delete or audit UI.
+Each datasource has a Last updated date. Newly created entries have zero entities.
+Only Oracle creation/onboarding is in this implementation slice. Mixed-engine
+listing does not imply ES/Neo4j management flows are implemented.
+
+02 Create: one page; Oracle enabled, ES and Neo4j visible but disabled. Name required,
+description optional. Name/engine immutable after creation. Cancel does not create.
+Successful save creates immediately, then navigates to 03 empty datasource details.
+Creation errors retain form values; backend enforces the Oracle-only restriction.
+
+03/04 Detail: description edits inline; no dedicated edit page. Save/Cancel only
+while editing. Name/engine are read-only. Add database stays available. Search is
+UI-only, case-insensitive database-name filtering of the entire loaded list;
+no search endpoint, query on keystrokes, result-count label or pagination.
+
+05/06 Connection: enter authorized environment-reference NAME only. No secrets or
+connection strings. Continue disabled until validation succeeds. Changing the
+reference invalidates validation and the selection. During validation disable
+repeat submission and show a spinner. Failure shows a safe inline error and Retry;
+never raw driver messages. All entered nonsecret values remain.
+
+07 Select: exact discovered database names, one per submission. Already-attached
+choices disabled. Actual candidates depend on authorized discovery scope; do not
+assume every Oracle connection permits server-wide enumeration. Safe disambiguating
+context may be needed for identical names, while a validated identity is submitted.
+Back preserves input. No candidates/error offers Back and Retry without writes.
+
+08/09 Review: datasource, engine, exact database, connection-reference name and
+background work. Required auto-refresh selection: Off/null; 24 hours/24;
+7 days/168; 30 days/720. The 24-hour selection shown is illustrative, not a silently
+agreed default. Require a deliberate selection before Create and start.
+Dropdown controls SCHEMA AND METADATA only. Connectivity runs every 24 hours for
+all active databases, including those set to Off. Initial onboarding always runs.
+Back/Cancel/Create and start. Cancel creates no database and preserves datasource.
+Once accepted, leaving the page does not cancel the background job.
+
+10 Accepted: return to the same datasource detail page; new database is present
+and queued, with navigation disabled. Example retains the successful connection
+validation result while schema/metadata await execution. Worker rechecks connection.
+Duplicate submission must not duplicate the database. No false claim that an
+accepted task is already running. Publication failures require recoverable intent.
+
+Cards: Connectivity -> Schema -> Metadata. Green circled tick/pass, blue spinner/
+in progress, red circled cross/fail, neutral clock/not started. No status legend.
+Description stays one line with ... on overflow; full description on hover/focus/
+tap. Source string remains intact, truncation is presentation only. Editing inside
+database detail preserves manually entered text against later enrichment.
+Counts appear only after complete structural discovery. Initial discovery shows
+a loader instead; queued work shows a static clock. No chevron/navigation before
+the first complete catalogue. Stored explorer remains accessible after later
+connection or enrichment failure. An initial failure needs independent Retry.
+Polling preserves filters, drafts and focus. Poll queued/running work rather than
+continually polling every failed entity at high frequency.
+
+Dates: schema_refreshed_at / metadata_refreshed_at are latest accepted trigger
+times (Beat or future manual request), NOT successful completion and NOT every
+Beat tick. schema_updated_at / metadata_updated_at record finalized saved results.
+Failures preserve previous result timestamps; heartbeats advance neither.
+Card footer shows Schema updated and Metadata updated. Status hovers show fixed
+category/state + Refresh triggered + Results updated. Connectivity shows last
+completed check time/result. Missing dates show Not yet, never invented values.
+No bottom timing warning in the UI; serialize timezone explicitly and use a
+consistent app-wide display timezone. Sample timestamps are IST.
+
+Beat checks due work every minute but schedules daily connectivity and configured
+schema/metadata refresh independently. Skip conflicting queued/running work.
+Initial/scheduled/future manual refresh share task methods and recovery semantics.
+Statuses are updated with results by the responsible tasks, not standalone status
+tasks. Scheduled/manual refresh verifies connectivity before source collection.
+Automatic retries are bounded/backed off, never a fresh duplicate every minute.
+
+Auth enforced by backend, not UI visibility alone. No sensitive source values in
+LLM prompts unless explicitly permitted. Catalogue statistics are permitted-only.
+Daily connectivity and configured refresh frequency are interval schedules, not
+calendar-day/month schedules. No new schema CHECK constraint introduced here.
+
+No explorer endpoints, implementation changes, migrations, commits or pushes.
+Existing card geometry is reused exactly for detail/hover/search screens.

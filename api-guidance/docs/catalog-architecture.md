@@ -1,6 +1,6 @@
 # ChatQL catalogue architecture — target design
 
-Status: design/implementation guidance, 2026-10-09. This document does not assert
+Status: design/implementation guidance, 2026-10-11. This document does not assert
 that catalogue APIs or Celery are installed or running. Current implementation
 must be described separately from source inspection in the API README.
 
@@ -59,13 +59,28 @@ access; services own application persistence and policy.
 1. Create datasource on one page; later edit its description inline.
 2. Add database using an authorized environment-reference name, validate, select
    exact permitted database, review and submit.
-3. Persist pending attachment and operation intent; workers discover catalogue,
-   process table batches, enrich descriptions/statistics and finalize status.
-4. Show independent database readiness in datasource overview. Initial in-progress
-   database shows status/timestamps, not partial drill-down.
+3. Persist attachment and job intent; discover structure, curate approved metadata,
+   then generate table/column descriptions, schema summaries and database summary.
+4. Show Connectivity > Schema > Metadata independently. Structure completion unlocks
+   browsing before enrichment finishes; retain prior catalogue during later failures.
 5. Ready explorer: datasource -> database -> schema/user -> table/view. Database
-   and schema descriptions edit inline. Table details edit description/alias/grain;
-   column cards show read-only facts and an independently editable description.
+   and schema descriptions edit inline. Table Overview edits description only;
+  column cards show read-only facts and an independently editable description.
+
+## Async descriptions and scheduling
+
+Explicit generation accepts optional context, returns 202/job ID, executes in Celery
+and is polled with short requests. Results are proposals, not automatic catalogue
+updates. Individual Save and atomic Save all changed columns persist edits. One table
+editing session spans Overview/Columns; guard navigation with Stay/Discard and leave.
+Use Unsaved changes for all edited text. No new SSE or multi-table draft cache.
+One operational job store holds expiring results, ownership and recoverable intent;
+not a catalogue history system. See the models/job reference before adding fields.
+
+Beat scans each minute; connectivity daily; schema/metadata Off/24h/7d/30d. Trigger
+timestamps are accepted requests; results timestamps advance only at final success.
+Datatype statistics are explicitly deferred. Implement interfaces/tests now, not
+unapproved scans, sampling, distributions or placeholder collection success.
 
 ## Runtime integration
 
@@ -82,6 +97,7 @@ boundaries unless a separate change explicitly authorizes their migration.
 - [CRUD and UI contracts](../.github/skills/chatql-catalog-development/references/crud-flows.md)
 - [Workers, retries and recovery](../.github/skills/chatql-catalog-development/references/celery-flows.md)
 - [Open decisions and verification](../.github/skills/chatql-catalog-development/references/decisions-and-verification.md)
+- [Models and operational jobs](../.github/skills/chatql-catalog-development/references/models-and-jobs.md)
 
 No broker/product choice, operational-state migration, deletion policy or current
 runtime capability should be inferred from this target diagram. Resolve the open

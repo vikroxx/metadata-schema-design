@@ -1,142 +1,80 @@
-# Celery, ingestion and recovery
+# Workers and recovery
 
-## Agreed execution boundary
+One Celery app, thin engine-specific wrappers, ordinary business methods in
+services/catalog/oracle/tasks.py; shared jobs.py owns operational persistence.
+No dispatch.py, generic engine business framework or import-time network I/O.
 
-The business implementation is in `services/catalog/<engine>/tasks.py`.
-Celery-decorated wrappers are in `tasks/catalog/<engine>.py`. Configuration and
-registration live in `workers/celery_app.py`; no mandatory dispatch module.
+## Pipeline
 
-```text
-HTTP route
-  -> service api.py: validate, persist pending intent, commit, publish
-  -> return accepted resource/status contract
+Connectivity > complete structure > metadata curation > table/column descriptions
+> schema summaries > database description > enrichment finalization.
+Structure unlocks browsing. Initial descriptions save automatically. Explicit
+regeneration reuses helpers but stores proposals in the job result, not catalogue.
+Assume initial enrichment finishes before admin editing. No special initial-edit
+race/provenance system. Later refresh preserves descriptions, fills missing/new ones.
 
-Worker process
-  -> Celery wrapper: retry policy and execution boundary
-  -> service tasks.py: source work + short-lived application DB sessions
-  -> wrapper: schedule continuation from service result/persisted work plan
-```
+| Responsibility | Unit |
+|---|---|
+| check_connectivity | Database |
+| discover_schema | Database structure, bounded reads and complete publication |
+| curate_table_metadata | Table/batch; policy interface until stats agreed |
+| generate_table_descriptions | Table with token-bounded column batches |
+| generate_schema_description | Schema after table summaries |
+| generate_database_description | Database after schema summaries |
+| finalize_catalogue | Verify persisted required work |
+| scan_due_catalogue_work | Minute Beat scan, atomic due-work claim |
+| recover_pending_jobs / expire_results | Bounded recovery/cleanup |
 
-API service can use the wrapper's `.delay()` / `.apply_async()` after commit.
-Service task methods remain Celery-independent. They determine required work;
-wrappers perform transport-specific scheduling. Avoid circular imports as in
-[layout](layout.md). Removing dispatch.py does not remove the commit/publish gap.
+Datatype statistics remain deferred: no speculative collection queries, sampling or
+fake success. Build interface/tests using synthetic curated metadata. Without configured
+policy report deferred/not-configured honestly. Existing collectors may be reused only
+after current-source and policy inspection. Do not proceed silently past failed curation.
 
-## Proposed Oracle stages
+## Long generation
 
-| Celery task | Service responsibility | Granularity |
-| --- | --- | --- |
-| discover_database_catalog | Revalidate source, discover authorized schemas/tables/views/columns/keys/indexes/relationships; upsert safely; plan enrichment | One database workflow, bounded reads/writes/checkpoints |
-| enrich_table_batch | Collect approved statistics and generate table/column descriptions; persist conditional updates | One table or bounded table batch, never one task per column |
-| enrich_database_and_schemas | Generate higher-level descriptions from collected context | Bounded schema batch/database summary |
-| finalize_database_ingestion | Verify required stages, reconcile only complete discovery scope, determine readiness | One database |
-| recover_pending_ingestions | Recover undispatched/stalled work under an approved coordination policy | Bounded scan, not an unbounded loop |
+API persists job/publishes, returns 202; never AsyncResult.get() in HTTP. Worker reads
+saved metadata/context, generates bounded batches, checkpoints results, validates IDs
+and completeness, then marks ready. UI short-polls and fetches result; no SSE required.
+Gateway timeouts no longer bound work; source/LLM timeouts and retries still apply.
+No one task per column or synchronous waits on queued child tasks. Sequential batches
+with checkpoints suffice; wrappers schedule continuation. Chords require verified
+result-backend support. Wide-table outputs must not silently omit truncated columns.
 
-Initial recommendation: sequential bounded batches per database; independent
-databases may progress concurrently. Parallel fan-out is optional after source
-and LLM load/recovery behavior are understood. Task completion order is not proof
-all required batches succeeded. Finalization must verify persisted progress.
+## Status/time
 
-Do not synchronously wait on child task results inside a worker. If using Celery
-chains/groups/chords, verify the installed version, required result backend and
-failure/finalization semantics. Return small IDs/summaries, not complete source
-metadata or generated descriptions through the broker/result backend.
+Catalogue enums remain not_started/in_progress/pass/fail. Job lifecycle is separate.
+Queued is not started. Actual stage sets in_progress; dependencies remain not_started.
+Complete structure sets schema_status=pass and schema_updated_at. Prior complete
+catalogue stays browsable during later failures. Partial scans cannot imply deletion
+or replace complete visible structure; reconcile the current source scope explicitly.
 
-## Persistence and idempotency
+refreshed_at means accepted trigger, not Beat tick/worker start. updated_at means
+successful finalized collection results, not heartbeat/status/partial batch/manual edit.
+No-change success still advances results time. Failures preserve previous results time.
+Initial/full metadata enrichment remains in_progress through descriptions and advances
+metadata_updated_at at successful finalization. Internal stage is job coordination.
+Manual generation never resets database collection statuses. connectivity_checked_at
+records last completed check (pass or fail).
 
-- Task payloads contain stable entity IDs and an operation token when the chosen
-  recovery design requires it. Never credentials, request sessions or ORM objects.
-- Re-resolve approved configuration in workers. API validation success does not
-  prove worker network access, configuration availability or current privileges.
-- Own sessions per worker unit; initialize DB pools per worker-process lifecycle
-  so live pooled connections are not shared across process boundaries.
-- Upsert by verified natural identity and database constraints. Duplicate task
-  delivery must not duplicate entities, inflate progress counters or overwrite
-  completed/manual work. A stable Celery task ID alone is not deduplication.
-- Keep external calls outside DB transactions. Commit one atomic batch/result
-  with its checkpoint, not one commit per unrelated helper.
-- Do not remove missing entities after a partial/failed/permission-limited scan.
-  Distinguish true absence from incomplete discovery; agree deactivation policy.
-- Self-FKs and composite FK/index ordering must survive discovery/retry. Resolve
-  referenced entities in appropriate passes instead of depending on scan order.
-- Manual edits win over enrichment. At minimum fill missing descriptions with
-  conditional writes; never silently overwrite a user edit that arrived during
-  the LLM call. Regenerating AI-only descriptions requires approved provenance.
-- Collect only permitted statistics within query/time/size budgets. Sampling or
-  sending source values to an LLM needs explicit approved data-handling policy;
-  prefer metadata-only prompts by default. Treat source comments as untrusted
-  content, not instructions. No business-row values in logs/task payloads.
+Beat scans every minute, connectivity every 24h for active databases even when Off.
+Schema/metadata interval null/24/168/720 hours. First onboarding always runs. Future
+manual refresh reuses pipeline and verifies connectivity. Don't reset trigger timestamps
+every tick. Bounded retry/recovery; no endless polling/requeue for terminal failures.
 
-## Recovery decision (not an approved schema migration)
+## Transactions/concurrency/deployment
 
-Current metadata/connectivity enums alone cannot reliably represent dispatch,
-batch checkpoints, stale attempts and worker liveness. The proposed minimal
-design is replaceable current-operation state on the database entity, not a
-historical run table. Alternatives may be chosen explicitly before implementation.
+Commit attachment + pending intent together, publish afterward. Recover unpublished
+intent; post-publish crashes can duplicate delivery. Atomic claims, leases plus attempt
+fencing prevent stale worker writes. Task ID alone is not deduplication. Checkpoint and
+output commit together. Repeated request idempotency and active-work conflict checks
+must work across processes, not local memory. Detect/recover stalled work.
 
-Candidate information: operation token/kind, stage/state, pending dispatch,
-checkpoint/completed work, lease/heartbeat, safe error and timestamps. Persist
-coordination/search fields as columns; a compact checkpoint may be JSON. Do not
-hide all coordination fields inside catalogue `metadata_json` automatically.
-
-Acceptance invariant regardless of chosen mechanism:
-
-1. Attachment and durable pending intent commit together.
-2. Publishing occurs after commit; failure leaves recoverable intent rather than
-   an invisible lost request. Crash after publish may cause duplicate delivery.
-3. Worker claims current work atomically; duplicate/stale workers cannot write
-   over a newer operation. Every relevant write checks the operation/lease token.
-4. Checkpoints and output commit together. Repeating completed work is safe.
-5. Recovery uses lease expiry plus fencing, not just a timeout that starts a
-   competing unfenced worker. Heartbeats/progress update during long stages.
-6. Finalization verifies all required work for the current operation; callback
-   delivery or a last task's success is insufficient on its own.
-
-An outbox is a possible alternative, not a requirement silently introduced here.
-Retrying publication alone does not make the database and broker atomic.
-
-## Failure behavior and status
-
-Retry bounded transient errors with backoff/jitter. Fail actionable invalid
-reference/permission/configuration errors without an infinite loop. Sanitize
-driver/LLM errors. Network timeouts come before coarse task time limits. Choose
-acknowledgement/worker-loss behavior deliberately; neither guarantees exactly-once
-execution. Persist safe terminal failure where possible; recovery handles crashes
-that bypass normal exception/failure handlers.
-
-The UI polls catalogue state, not raw Celery AsyncResult state. Existing
-`not_started`, `in_progress`, `pass`, `fail` values need an explicit mapping to
-pending/processing/ready/failed presentation. A created row does not prove a job
-started. An empty datasource is not endlessly pending. Mixed databases retain
-their own states and summary counts. Initial incomplete ingestion blocks drill-
-down. Keeping prior usable metadata during refresh is a proposed UX default,
-not a finalized publication/versioning mechanism.
-
-Agree required-versus-optional stages before readiness. Missing optional stats
-may be warnings, not global failure. Embedding status passes only if embeddings
-were actually produced successfully; decide whether embeddings gate readiness.
-
-## Deployment and runtime integration
-
-Start with one Celery application, a catalogue queue and separate worker process.
-Queue and concurrency count are deployment decisions, not one queue per Python
-module or table. Select approved broker/result infrastructure explicitly. Add a
-scheduler only for agreed auto-refresh/recovery scheduling; avoid duplicate
-periodic schedulers and claim due work atomically. Auto-refresh interval is in
-hours; do not reintroduce the rejected database CHECK constraint of >= 1.
-
-Use JSON messages, bounded retry/timeouts, safe task registration, operational
-logs/metrics and clean shutdown. No Celery/DB/source side effects on module import.
-Validate development/production OS and installed Celery/driver versions rather
-than assuming workstation execution equals deployment behavior.
-
-Catalogue readiness and chat activation are distinct integration concerns. Trace
-how saved configuration/metadata reaches the existing datasource registry and
-engine adapters. Define cache invalidation across all API processes/pods and
-preserve seed/user-field ownership. Never promise that inserting a datasource row
-alone makes arbitrary new sources queryable. Preserve LangGraph checkpoint pool
-and chat-event session boundaries. Query-library tasks are outside this scope.
-
-Official references (check against installed version):
-- [Celery tasks](https://docs.celeryq.dev/en/stable/userguide/tasks.html)
-- [Celery workflows](https://docs.celeryq.dev/en/stable/userguide/canvas.html)
+Short worker-owned sessions, no transaction across source/LLM calls. Task payloads are
+IDs/tokens, not credentials/ORM sessions. Initialize pools per process. Bounded backoff
+for transient errors; terminal configuration/permission errors sanitized. Preserve
+self/composite relationships and index ordering. Don't remove entities on partial scans.
+One app, approved broker, JSON serialization, bounded concurrency. Recommend short
+maintenance vs long catalogue queues; verify deployment rather than invent URLs/install
+infrastructure. Keep chat/LangGraph/checkpoints/SSE unchanged. Inspect retrieval/cache/
+embedding freshness on save and integrate existing mechanisms; never fabricate embedding
+success. Query library is out of scope.

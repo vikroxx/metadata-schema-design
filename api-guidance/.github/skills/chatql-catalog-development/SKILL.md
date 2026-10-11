@@ -1,68 +1,48 @@
 ---
 name: chatql-catalog-development
-description: Plan, implement, or review ChatQL datasource and engine catalogue APIs, metadata onboarding, and Celery workers. Use for catalogue admin flows and persistence/runtime integration, alongside the existing API development skill. Not a replacement for chat or query-library implementation guidance.
+description: Implement or review ChatQL datasource and Oracle catalogue onboarding, explorer APIs, description editing and Celery jobs. Use alongside existing API guidance; excludes chat/query-library changes and unapproved datatype statistics.
 ---
 
 # ChatQL catalogue development
 
-This skill captures the datasource/Oracle UX and catalogue architecture discussed
-through 2026-10-09. It is a target design, not evidence that the feature exists.
-Use it for the scoped task requested; do not scaffold every proposed component.
+Target design agreed through 2026-10-11, not evidence of implemented functionality.
+This revision supersedes earlier catalogue guidance where it differs.
 
-## Start here
+## Read for the current task
 
-1. Read the repository's current API instructions and
-   `../chatql-api-development/SKILL.md` when present. Preserve its identity,
-   ownership, transaction, migration and testing rules.
-2. Inspect the current checkout, affected callers, models and tests. The separate
-   design-artifact repository and its wireframes are not application code.
-3. Read [layout and boundaries](references/layout.md) for all catalogue work.
-4. For datasource/Oracle endpoints, schemas or explorer behavior, read
-   [CRUD and UX contracts](references/crud-flows.md).
-5. For background ingestion, progress, retries or deployment, read
-   [Celery and worker flows](references/celery-flows.md).
-6. Before committing to a new contract or model field, check
-   [decisions and verification](references/decisions-and-verification.md).
+1. Read current repository instructions and API development skill. Inspect affected
+   source, tests and migrations; preserve existing work and conventions.
+2. Always read [layout](references/layout.md).
+3. For routes/UX, read [CRUD](references/crud-flows.md).
+4. For background work, read [workers](references/celery-flows.md).
+5. For persistence, read [models and jobs](references/models-and-jobs.md).
+6. Before completion, read [verification/deferred work](references/decisions-and-verification.md).
 
-## Agreed constraints
+## Essential boundaries
 
-- Only datasource management is engine-agnostic within the catalogue feature.
-  Connection validation/discovery and metadata operations are engine-specific.
-- Engine services live in `app/services/catalog/<engine>/api.py` and `tasks.py`.
-  Datasource services live in `app/services/catalog/datasource.py`.
-- Actual HTTP routes live under `app/api/v1/catalog`. API schemas live under
-  `app/schemas/catalog`. SQLModel table classes remain in the database layer.
-- Celery-decorated wrappers live under `app/tasks/catalog/<engine>.py`; business
-  implementation belongs in the service `tasks.py`. Configuration lives in
-  `app/workers/celery_app.py`. No mandatory `dispatch.py` initially.
-- A datasource can contain multiple compatible databases/targets. It is the
-  queryable abstraction selected by chat users, not a connection or cluster.
-- Admins enter an authorized connection environment-reference name, never raw
-  credentials/connection strings. API and workers resolve approved configuration.
-- Work at table/target/graph-entity or bounded-batch granularity, not one Celery
-  task per column/field. Keep request sessions out of background work.
-- Keep current metadata/statistics on entity records. No metadata-version/run
-  history tables or audit-history screens are part of the approved scope.
-- UI edits change application catalogue metadata, never source database DDL or
-  source records. Preserve human edits during automated refresh.
-- Do not replace existing chat/LangGraph workflows with catalogue CRUD or Celery.
+- Datasource management plus Oracle only. List existing mixed-engine cards;
+  ES/Neo4j creation disabled. Do not implement their admin APIs now.
+- Services: services/catalog/datasource.py; services/catalog/oracle/api.py and
+  tasks.py. Thin Celery wrappers, workers/celery_app.py, no dispatch.py.
+- Only datasource business management is engine-agnostic. Connection validation,
+  discovery and enrichment are engine-specific. Shared jobs are infrastructure.
+- Input is an authorized environment reference, not credentials. Never read .env
+  for documentation, expose DSNs/errors, or modify source records/DDL.
+- Structure unlocks browsing; metadata curation precedes LLM descriptions. Initial
+  descriptions save automatically; explicit regeneration returns unsaved proposals.
+- Assume initial enrichment completes before admin editing. No initial-generation
+  concurrent-edit/provenance system. Later refresh preserves existing descriptions;
+  explicit regeneration is the replacement path.
+- Editor label is Unsaved changes. One table editing session across both tabs.
+- Async generation: POST/202 + job ID + short polling; no new SSE endpoint.
+- Datatype statistics are DEFERRED. Add interface/tests with synthetic fixtures,
+  not speculative profilers, sampling queries or fake collection success.
+- No version history, audit UI, deletion flows, query-library tasks or chat redesign.
+  Preserve actual migration history; prototype one-file resets do not apply.
 
-## Evidence and decision discipline
+## Delivery
 
-The folder structure above was explicitly agreed. Detailed route tables and
-worker stage names in the references are proposed defaults for implementation
-planning; unresolved operational/storage choices are identified separately.
-Do not turn a recommendation into an approved migration or public contract.
-
-If older guidance shows flat `services/catalog/oracle.py`, reconcile that layout
-with the newer engine-folder decision in scoped documentation/code changes.
-Do not rewrite unrelated API conventions or change existing public URLs as a
-side effect of internal reorganization.
-
-## Completion contract
-
-For implementation, report affected contracts, test results, migration status,
-remaining decisions, and any unverified runtime integration. For documentation
-work, distinguish implemented behavior from planned behavior and verify links.
-Loading this skill does not authorize database mutations, deployments, Git
-publication or changes outside the user's current task.
+Reconcile contracts with current code instead of recreating existing mechanisms.
+Report changed contracts, tests and deferred integration honestly. Loading a skill
+does not authorize live migrations, infrastructure installation, deployment, Git
+publication or merging beyond the user's current request.

@@ -1,71 +1,61 @@
-# Decisions, evidence and verification
+# Delivery scope, deferred decisions and verification
 
-## Status of agreements
+## Agreed
 
-| Topic | Status |
-| --- | --- |
-| Engine-specific connection/discovery and metadata services | Agreed |
-| `services/catalog/datasource.py`; engine folders with `api.py` + `tasks.py` | Agreed |
-| Thin Celery wrappers; `workers/celery_app.py`; no dispatch.py initially | Agreed |
-| Bounded table/target/graph-entity work rather than per-column tasks | Agreed |
-| Inline descriptions, immutable datasource name/engine, approved explorer UX | Agreed |
-| No raw connection configuration from UI; authorized environment references | Agreed |
-| No metadata-version/run history tables or audit-history screens | Agreed scope exclusion |
-| Detailed route/schema names and HTTP statuses | Proposed contract; reconcile before implementation |
-| Delete/deactivate/detach and existing thread retention | Not finalized; defer public endpoints |
-| Operation-state columns/JSON, leases, fencing and durable dispatch mechanism | Proposed; storage decision required before worker implementation |
-| Sequential batches, single catalogue queue | Recommended starting point, not deployment fact |
-| Broker, result backend, scheduler and installed Celery version | Requires deployment agreement |
-| Retain prior usable catalogue during refresh | Proposed UX; publication/visibility strategy unresolved |
-| Mandatory enrichment/embedding stages for readiness | Requires explicit policy |
-| Human-vs-generated description provenance and regeneration | Manual edits must be protected; exact model unresolved |
-| Database identity, same names across connections, duplicate constraint scope | Verify source/configuration identity and actual model before finalizing |
-| Admin entitlement transport and concurrency edit protocol | Reuse established contract or finalize explicitly; do not invent |
+Datasource + Oracle admin flows; engine-specific validation/discovery; services with
+api.py/tasks.py; thin Celery wrappers; no dispatch.py. Structure unlocks browsing;
+curation precedes descriptions; initial text saves automatically. Explicit regeneration
+is asynchronous and reviewed before save. One editing session; individual/atomic bulk
+saves; Unsaved changes label. No new SSE. Daily connectivity; optional 24/168/720-hour
+schema/metadata refresh. Short status tooltips and timestamp semantics in worker guide.
 
-Do not turn these undecided items into implementation defaults merely because a
-skill exists. For unaffected CRUD work proceed within settled boundaries; pause
-only the implementation that depends on a missing decision.
+## Deferred / verify before affected implementation
 
-## Evidence boundaries
+- Exact statistics per data type: metrics, null/array/LOB semantics, approximate vs
+  exact, sampling, query budgets, distributions and low-cardinality values. Do NOT
+  invent these from mockup numbers. No new source scanning/sampling until agreed.
+- Approved broker, worker OS/deployment, result retention, existing job infrastructure.
+- Admin entitlement/identity transport: inspect current dependencies; no invented roles.
+- Source identity and duplicate scope across same-name databases/connections.
+- Existing cache/retrieval/embedding integration; current metadata store vs runtime.
+- Public manual refresh/retry/deletion and source deactivation policy.
+- ES/Neo4j admin implementation; current screenshots are not permission to implement.
 
-The separate design repo's models and wireframes are references, not the current
-application schema. Earlier local inspection found no Datasource.description;
-check the API model before proposing a migration. Database/schema counts in the
-Oracle UX are derived from stored catalogue children, not invented statistics
-JSON fields. Source-reported runtime caveats from earlier review (fixed datasource
-keys, JSON metadata, local caches, seeder overwrites) must be rechecked against the
-current checkout. Do not repeat them as a newly verified defect.
+CatalogJob is the proposed minimal operational store; adopt after current-code check,
+or report an existing equivalent. Do not substitute history tables or per-column jobs.
+No initial-enrichment concurrent-edit workflow is required: admin editing begins later.
+Preserve saved descriptions in later normal refreshes. Multi-admin conflict semantics
+should follow the existing repo; don't add version history to solve ordinary conflicts.
 
-## Focused verification
+## Implementation phases
 
-| Area | Required evidence for an implementation task |
-| --- | --- |
-| API authorization | Authenticated BFF/service boundary, denied management access, missing/foreign parent-resource handling |
-| CRUD | Create/list/detail/PATCH, immutable/unknown field rejection, omitted vs null, stable pagination/filter behavior, edit conflict |
-| Connection | Allowed reference resolution, redacted failures, restricted metadata access, single-target/multi-target selection, worker-side configuration availability |
-| Onboarding | Duplicate attachments, commit/publish failures, pending visible on return, zero-table database and large-batch cases |
-| Workers | Duplicate delivery, stale worker fencing, crash/retry at stage boundaries, atomic output/checkpoints, terminal failures, no request session reuse |
-| Discovery | Views, self/composite relationships, ordered index members, partial scan not treated as deletion |
-| Enrichment | Human edits preserved under races, unknown stats not zero, metadata-only prompt/data policy, no fabricated embedding pass |
-| Runtime | Catalogue activation behavior, all-process cache refresh, no regression in current chat/SSE/LangGraph contracts |
+1. Inspect current branch/status/instructions and catalogue/auth/session/worker code.
+2. Integrate guidance, reconcile models/contracts, expose datasource/Oracle read and
+   description-edit APIs, tests using synthetic catalogue fixtures.
+3. Durable attachment/job acceptance, background structure discovery, scheduling and
+   recovery, no live source access during routine unit tests.
+4. Async description generation/proposal lifecycle and contextual LLM service adapter,
+   using curated fixture data until statistics policy is configured. Keep source calls
+   and token-bounded batch behavior testable. No silent stage-complete placeholder.
+5. Datatype statistics phase waits for explicit follow-up requirements. UI implementation
+   is separate; UX files guide contracts and later frontend work.
 
-Mock remote calls for ordinary CRUD tests. Use isolated Oracle integration tests
-for Oracle mappings, JSON constraints, locking and migrations; SQLite alone is
-not equivalent evidence. Test the worker/service boundary without requiring real
-LLM/source connections for every test.
+## Required tests
 
-## Migration and task scope
+| Area | Cases |
+|---|---|
+| Auth | Missing entitlement, foreign parent/child, another user's job/result |
+| CRUD | Immutable/unknown fields, null vs omitted, descriptions, zero entity counts |
+| Save all | Wrong-table ID rejects transaction, changed-only writes, individual then bulk |
+| Onboarding | Allowlisted refs, safe errors, exact selection, duplicate submission, commit/publish failure |
+| Structure | Empty database, views, self/composite FKs, index order, partial scan publication |
+| Jobs | Duplicate delivery, attempt fencing, crashed worker, missed dispatch, expiry |
+| Generation | >90s mocked work, bounded batches, missing outputs, retry failures, no catalogue write until Save |
+| Proposals | Leave/return lookup, per-user results, handled items, dismissal, identical text |
+| Time | Trigger vs results dates, fail keeps old results, Off still daily connectivity |
+| Runtime | No chat/LangGraph/SSE regression; cache/embedding integration reported honestly |
 
-Update actual SQLModel mappings first and start with Alembic autogenerate.
-Review generated operations, constraint names and Oracle-specific behavior.
-Only on an explicitly authorized isolated/maintenance target validate upgrade ->
-downgrade -1 -> upgrade; check schema/data and Alembic check plus a fresh empty
-autogenerate. Remove only the empty unapplied verification revision. Preserve
-the real migration chain; the early prototype's one-file resets are not a general
-instruction to delete application migration history. Oracle DDL is not safely
-transactionally reversible; downgrade can destroy values. Follow the existing
-API skill's detailed migration policy and report unperformed validation honestly.
-
-Documentation tasks do not authorize source connectivity checks, migrations,
-package installs, code scaffolds or operational deployment. Implementation tasks
-should remain scoped to their selected backlog item and required contracts.
+No package installation, live migration, source sampling, secret inspection or deployment
+merely to pass tests. Mock external calls. Oracle-specific migrations/locks/JSON need an
+approved isolated Oracle test target; SQLite alone is not equivalent verification.
+Report unrun checks, missing deployment choices and deferred statistics explicitly.

@@ -25,6 +25,7 @@ app/
     neo4j.py
   services/catalog/
     datasource.py
+    jobs.py                       # shared operational persistence, not engine logic
     oracle/
       api.py
       tasks.py
@@ -36,6 +37,7 @@ app/
       tasks.py
   tasks/catalog/
     oracle.py
+    maintenance.py
     elasticsearch.py
     neo4j.py
   workers/
@@ -112,6 +114,9 @@ Representative API-service methods: `validate_connection`, `discover_databases`,
 `list_tables`, `get_table`, `list_columns`, `update_database`, `update_schema`,
 `update_table`, `update_column`, `request_refresh`, `retry_ingestion`.
 
-Representative task-service methods: `discover_database_catalog`,
-`persist_discovery_batch`, `plan_table_batches`, `enrich_table_batch`,
-`enrich_database_and_schemas`, `finalize_database_ingestion`.
+Representative task-service methods: `check_connectivity`, `discover_schema`,
+`curate_table_metadata`, `generate_table_descriptions`, `generate_schema_description`,
+`generate_database_description`, `finalize_catalogue`. Statistics implementations
+are deferred pending datatype requirements. Add `update_column_descriptions`,
+`request_description_generation`, `get_generation_result`, `dismiss_generation`
+to API service as required. Shared `jobs.py` owns durable job lifecycle/storage.

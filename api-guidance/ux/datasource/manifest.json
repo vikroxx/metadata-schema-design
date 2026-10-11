@@ -1,0 +1,82 @@
+[
+  {
+    "screen": "01-datasource-home",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "02-create-datasource",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "03-created-empty",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "04-datasource-detail",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "05-add-connection",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "06-connection-validated",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "07-select-database",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "08-review-start",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "09-refresh-options",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "10-database-queued",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "11-description-hover",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "12-connectivity-hover",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "13-schema-hover",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "14-metadata-hover",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "15-database-search",
+    "width": 3200,
+    "height": 2640
+  },
+  {
+    "screen": "16-search-no-matches",
+    "width": 3200,
+    "height": 2640
+  }
+]
