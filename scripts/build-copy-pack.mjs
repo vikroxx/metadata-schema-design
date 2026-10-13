@@ -86,6 +86,11 @@ Review existing instructions before integrating anything; preserve unrelated wor
 
 ## Browser-only UX previews
 
+For a single-file transfer, use [catalogue-ux.html](browser-previews/catalogue-ux.html).
+It includes all 32 datasource and Oracle explorer screens with sidebar navigation.
+Copy the complete source into a UTF-8 file named catalogue-ux.html (not .html.txt).
+Regenerate it after the individual previews with node scripts/build-combined-ux.mjs.
+
 Each HTML file contains the complete drawing as inline SVG plus a small style block.
 Copy its source text, save with the .html extension (not .html.txt), and open locally
 in an approved browser. No images, scripts, fonts, network requests, server, Node,
