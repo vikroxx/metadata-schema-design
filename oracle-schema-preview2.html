@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Datasource configuration · ChatQL Catalog Admin preview</title>
+<style>
+:root{--blue:#1567a5;--ink:#192e45;--muted:#5b6f85;--line:#dce4ec;--soft:#f4f7fa;--active:#e5f1ff}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fa;color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button,label:has(input){cursor:pointer}
+button{border:0;background:none;padding:0;display:inline-flex;align-items:center;gap:7px;justify-content:center}
+button:hover{color:var(--blue)}
+input{accent-color:var(--blue);cursor:pointer;margin:0;width:17px;height:17px;vertical-align:middle;flex:none}
+input:disabled{cursor:default}
+:focus-visible{outline:3px solid #f6a445;outline-offset:2px}
+[hidden]{display:none!important}
+svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+header,.row,.brand,nav,.switch,.crumb,.bar,.right,footer,.badge,.type,.counts,.note,.link{display:flex;align-items:center;gap:10px}
+header{background:#216da9;color:white;height:60px;padding:0 clamp(16px,2.4vw,42px)}
+.brand{font-size:21px;font-weight:650;letter-spacing:-.5px;gap:0}.brand b{font-weight:600;color:#ffb254}.brand i{font:24px Georgia,serif;margin-right:14px;padding-right:15px;border-right:1px solid #ffffff70;letter-spacing:0}
+header strong{font-size:16px;margin-left:4px;font-weight:600}
+.right{margin-left:auto}
+.preview{font-size:12px;border-radius:4px;background:#ffffff22;padding:4px 9px}
+#reset{color:white;font-size:13px;margin-left:10px}#reset:hover,.link:hover{text-decoration:underline}
+main{width:min(1560px,96%);margin:0 auto}
+nav{height:60px;justify-content:space-between;gap:16px}
+nav button,.crumb button,.link{color:#135f9b;font-weight:550}
+.crumb{color:var(--muted);font-size:13px;min-width:0;overflow:auto;white-space:nowrap}.crumb svg{width:14px}
+.crumb>span:last-child{color:var(--ink);font-weight:600}
+.badge,.type,.counts{display:inline-flex;white-space:nowrap;font-size:12px;font-weight:550;gap:6px}
+.badge{color:#22644b}.badge:before{content:'';width:7px;height:7px;background:#319461;border-radius:50%}.badge.off{color:var(--muted)}.badge.off:before{background:#8294a8}
+#layout{display:grid;grid-template-columns:clamp(250px,23vw,340px) minmax(0,1fr);gap:18px;height:calc(100dvh - 164px);min-height:495px}
+#layout.single{grid-template-columns:minmax(0,1fr)}
+aside,article,dialog{border:1px solid var(--line);background:white;box-shadow:0 2px 4px #16395b04;border-radius:10px;min-width:0}
+aside{padding:16px 10px;overflow:auto}
+aside h2{font-size:15px;margin:0 8px 14px}
+.branch{border-top:1px solid var(--line);padding:7px 0}
+.branch>div{display:flex;align-items:center;border-radius:5px}
+.branch button{padding:10px 5px;font-weight:600;justify-content:flex-start;text-align:left;font-size:14px;min-width:0}
+.branch button[data-go]{flex:1}
+.branch .indent{display:flex;width:calc(100% - 18px);margin:1px 0 1px 18px;gap:8px;font-weight:450;font-size:12px;padding:10px 8px;border-radius:5px}
+.branch svg{width:16px;height:16px;color:#5b748f}
+.branch button:hover{background:#eff5fc}
+.branch .current,.branch .current:hover{background:var(--active);color:#105b9b;font-weight:600}
+.ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.num{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.faded{color:#718296}
+article{display:flex;flex-direction:column;overflow:hidden}
+#intro{padding:22px 24px 18px;border-bottom:1px solid var(--line)}
+.row{flex-wrap:wrap}
+h1,h2,p{margin:0}
+h1{font-size:clamp(18px,1.55vw,24px);font-weight:640;letter-spacing:-.4px;overflow-wrap:anywhere}
+h2{font-size:17px;font-weight:620}
+.type,.counts{padding:3px 8px;border-radius:5px;color:#52657a;background:#edf1f6}
+.counts{color:#155c94;background:#eaf4ff}
+p{color:var(--muted);margin-top:9px;font-size:14px}
+.switch{font-size:13px;font-weight:600;gap:10px;margin-left:auto;white-space:nowrap;min-height:32px}
+input[role=switch]{appearance:none;background:#7a8999;width:34px;height:19px;position:relative;border-radius:14px;transition:background .12s}
+input[role=switch]:before{content:'';position:absolute;background:white;width:15px;height:15px;left:2px;top:2px;border-radius:50%;transition:transform .12s}
+input[role=switch]:checked{background:#126fb7}
+input[role=switch]:checked:before{transform:translateX(15px)}
+.note{font-size:13px;padding:9px 12px;background:#f1f6fb;border-radius:5px;margin-top:14px;color:#385c7b}
+#section{padding:18px 24px 13px}
+#grid{margin:0 24px 20px;overflow:auto;border:1px solid var(--line);border-radius:7px;min-height:0}
+table{border-spacing:0;width:100%;font-size:13px;text-align:left;font-variant-numeric:tabular-nums}
+th,td{padding:12px 16px}th{background:var(--soft);font-size:12px;font-weight:600;position:sticky;top:0;z-index:1;color:#47617b}
+td{border-top:1px solid #e6ecf2}tbody tr:hover{background:#f7faff}
+th+th,td+td{text-align:center;width:19%;white-space:nowrap}
+th:last-child,td:last-child{width:185px}
+td label,th label{display:flex;align-items:center;justify-content:center;gap:7px}
+td label{margin:-10px auto;padding:12px;width:64px}
+.link,.entity{font-size:13px;gap:9px;display:inline-flex;align-items:center;white-space:nowrap}
+.entity svg,.link svg{width:16px;height:16px}.link svg:last-child{width:14px;color:#7392b0}
+.changed{box-shadow:inset 3px 0 #247abc;background:#f2f8ff}
+.bar{margin-top:auto;background:#f5faff;border-top:1px solid #cbdfee;justify-content:space-between;padding:13px 24px;flex-wrap:wrap}
+.bar strong{color:#205987;font-weight:600;font-size:13px}
+.btn{border:1px solid #c7d5e2;background:white;color:#25425f;font-weight:580;font-size:13px;padding:8px 15px;border-radius:6px}
+.btn:hover{background:#edf5ff}.primary,.primary:hover{background:#1369ac;color:white;border-color:#1369ac}.primary:hover{background:#0c548d}
+footer{justify-content:center;min-height:44px;color:var(--muted);font-size:12px;text-align:center}
+dialog{max-width:min(440px,94vw);padding:24px;color:var(--ink);box-shadow:0 14px 60px #102a4740}
+dialog::backdrop{background:#0a203e66}dialog .row{justify-content:flex-end;margin-top:22px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:#153950;color:white;padding:11px 20px;border-radius:7px;box-shadow:0 5px 20px #0e1d3230;z-index:3;font-size:13px;pointer-events:none;white-space:nowrap}
+@media(max-width:1000px){#layout{grid-template-columns:220px minmax(0,1fr);gap:10px}#intro,#section,.bar{padding:14px}#grid{margin:0 14px 14px}td,th{padding:11px 8px}.branch .indent{font-size:11px}.brand i{display:none}}
+@media(max-width:800px){aside,header strong{display:none}#layout{grid-template-columns:minmax(0,1fr);height:calc(100dvh - 164px)}.crumb{flex-wrap:wrap;gap:5px;white-space:normal;overflow-wrap:anywhere}nav{height:auto;min-height:60px;padding:9px 0;flex-wrap:wrap;gap:5px}.brand{font-size:18px}#reset{margin:0}.right{gap:7px}.switch{margin-left:0}.bar{gap:8px}.link,.entity{white-space:normal;overflow-wrap:anywhere;font-size:12px;text-align:left;justify-content:flex-start}.link svg:first-child,.entity svg,th label span{display:none}th+th,td+td{width:12%;white-space:normal}th:last-child,td:last-child{width:56px}td label{width:auto}th label:after{content:"Include"}th label{flex-direction:column}.bar .btn{padding:8px 10px}#toast{bottom:7px}footer{padding:8px}.preview{font-size:11px}td{max-width:44vw}}
+
+/* Datasource detail */
+body{background:#f4f6f9}
+header{background:#2573ab}
+.brand i:before{content:'▶';font:14px/24px system-ui;display:inline-block;vertical-align:2px;text-align:center;width:24px;border-radius:50%;background:#f38a23;color:white;margin-right:6px}
+#layout.single{height:auto;min-height:calc(100dvh - 154px);display:block}
+.single article{background:none;box-shadow:none;border:0;overflow:visible;border-radius:0}
+.single #intro{padding:2px 0 21px;border-color:#d2dce5}
+.single #kind{background:none;padding:0;gap:5px;font-size:13px}
+.single #kind:before{content:'';background:#bc574a;border-radius:50%;width:8px;height:8px}
+.single #description{margin-top:7px}
+.single #section{padding:22px 0 14px}
+.single .bar{position:sticky;bottom:8px;z-index:3;border-radius:8px;border:1px solid #cadeed;box-shadow:0 3px 10px #23395012;margin-top:18px}
+#chatql-datasource.detail nav{height:auto;padding:22px 0 4px}
+#chatql-datasource.detail .crumb>span:last-child{color:var(--muted);font-weight:400}
+#tools{margin-left:auto}
+#tools .btn{font-weight:520;padding:7px 12px}
+#tools [disabled]{cursor:default;background:#477fa8;border-color:#477fa8}
+.search{display:flex;gap:9px;align-items:center;width:min(100%,445px);background:#fff;padding:8px 12px;border:1px solid #cedae6;border-radius:6px;color:#607388}
+.search input{flex:1;min-width:0;width:auto;height:20px;border:0;outline:0;cursor:text;color:var(--ink);font-size:13px;padding:0}
+.search:focus-within{outline:2px solid var(--blue)}
+#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:21px 0 4px}
+.dbcard{display:flex;flex-direction:column;position:relative;min-width:0;background:white;border:1px solid #d5dee8;border-radius:9px;padding:16px 18px 18px;transition:border-color .15s,box-shadow .15s}
+.dbcard:hover,.dbcard:focus-within{border-color:#7c9fbe;box-shadow:0 3px 9px #1e405012}
+.dbcard.changed{border-color:#458ac1;box-shadow:inset 3px 0 #247abc;background:#f7fbff}
+.dbcard .switch{position:relative;z-index:1;font-size:12px;font-weight:520;min-height:27px;color:#39566e;gap:8px}
+.dbcard .switch input{width:31px;height:18px}
+.dbcard .switch input:before{width:14px;height:14px}
+.dbcard .switch input:checked:before{transform:translateX(13px)}
+.dbcard button{font-size:15px;font-weight:620;text-align:left;overflow-wrap:anywhere;justify-content:flex-start}
+.dbcard button:after{content:'';position:absolute;inset:0;border-radius:9px}
+.dbcard button:focus-visible{outline:none}
+.dbcard button:focus-visible:after{outline:2px solid var(--blue)}
+.ident{font-size:12px;color:#384e64;margin-top:3px}
+.dbcard p{margin:12px 0;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chips,.stages,.stages span{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.chips span{background:#f1f4f8;border:1px solid #e3e8ee;border-radius:4px;font-size:11.5px;padding:1px 7px;color:#485e74}
+.stages{margin-top:13px;gap:9px clamp(16px,2.35vw,52px);font-size:12px;font-weight:550}
+.stages span{gap:5px}
+.stages svg{width:14px;height:14px;stroke:white;stroke-width:2.15;fill:#34844a}
+#facts .chips{margin-top:10px}
+#empty{grid-column:1/-1;padding:30px;border:1px dashed #bfcfdc;border-radius:9px;text-align:center}
+@media(max-width:1080px){#cards{grid-template-columns:1fr}}
+@media(max-width:650px){#tools{margin-left:0}#tools .btn{font-size:12px;padding:6px 8px}.single .bar{padding:10px}#cards{gap:12px}.dbcard{padding:12px}.dbcard .switch,.single .switch{margin-left:auto}.single #section{padding-top:15px}.brand i:before{display:none}}
+body{color-scheme:only light;--blue:#1367a6;--ink:#192e45;--muted:#526881;--line:#d4dfe9;--soft:#f4f7fa;--paper:#fff;--active:#e5f1ff;background:#fff}
+header{min-height:49px;height:auto;flex-wrap:wrap;padding-block:10px;padding-right:85px}
+main{width:96%}#layout,#layout.single{height:auto;min-height:0}
+aside,article,dialog,.dbcard,.search,.btn:not(.primary),#config{background:var(--paper);border-color:var(--line);color:var(--ink)}
+.search input{background:transparent}.switch,.dbcard .switch,.ident,.type,.crumb button,.link,.branch .current,th,.faded{color:var(--muted)}
+.chips span,.type,.changed,.bar,.note,.counts,.branch button:hover,tbody tr:hover,.btn:not(.primary):hover{background:var(--active);color:var(--ink);border-color:var(--line)}
+.bar strong,.link,.branch .current{color:var(--blue)}
+td{border-color:var(--line)}.single #intro{padding-bottom:12px;border:0}
+#chatql-datasource.detail nav{padding:13px 0 8px}
+#config{border:1px solid var(--line);border-radius:9px}
+#config summary{display:flex;align-items:center;gap:9px;padding:13px 17px;cursor:pointer;font-size:15px;font-weight:620;list-style:none}
+#config summary::-webkit-details-marker{display:none}
+#config summary svg{color:var(--blue)}
+#config summary svg:last-child{margin-left:auto}
+#config:not([open]) summary svg:last-child{transform:rotate(-90deg)}
+#fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;padding:14px 18px;border-top:1px solid var(--line)}
+#fields label,#scope{display:grid;gap:6px;font-weight:580;font-size:13px;align-content:start;min-width:0}
+#fields input[type=text],textarea,select{background:var(--paper);color:var(--ink);border:1px solid #bfcddd;padding:8px 10px;font:400 13px/1.5 "Segoe UI",system-ui,sans-serif;border-radius:6px;width:100%;height:auto;cursor:text}
+#fields textarea{resize:vertical;min-height:92px;padding:10px 12px}
+#fields :is(input[type=text],textarea):focus{border-color:var(--blue)}
+#fields .row{min-height:37px;gap:20px}#fields .row label{display:flex;align-items:center;gap:7px;font-weight:450}
+#picker{width:auto;max-width:100%;font-weight:550;padding:4px 7px;cursor:pointer}
+.crumb{overflow:visible;flex-wrap:wrap;white-space:normal}
+#settingsActions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 18px}
+#message{flex:1;font-size:12px;color:var(--muted)}#message.error{color:#b42318}
+button:disabled{opacity:.55;cursor:default}
+#description{overflow-wrap:anywhere}#edit{font-size:12px;color:var(--blue);font-weight:580}
+#descEdit{margin-top:10px;resize:vertical}
+.single #section{padding:17px 0 12px}#cards{margin:14px 0;gap:12px}
+.stages{gap:8px 14px}.stages span{gap:4px}#toast{position:sticky;width:fit-content;margin:auto;transform:none;white-space:normal;left:auto}
+@media(min-width:821px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){#fields{grid-template-columns:minmax(0,1fr);padding:12px}#message{flex-basis:100%}#settingsActions{justify-content:flex-end;padding:10px}.preview,.brand i,header strong{display:none}header{padding-right:12px}.crumb{width:100%}#picker{max-width:100%}.single .switch{margin-left:0}#config summary{padding:12px}.switch{white-space:normal}#tools{gap:6px}td,th{padding:9px 5px}#fields input[type=text],textarea,select{font-size:16px}}
+</style>
+<div id="chatql-datasource">
+<header><div class="brand"><i>PNC</i>Chat<b>QL</b></div><strong>Catalog Admin</strong><div class="right"><span class="preview">Interactive preview</span><button id="reset">Reset preview</button></div></header>
+<main>
+<nav><div class="crumb" id="crumb"></div><span id="live" class="badge"></span></nav>
+<div id="layout">
+<aside><h2>Databases</h2><div id="tree"></div></aside>
+<article>
+<div id="intro">
+<div class="row"><h1 id="title"></h1><span class="type" id="kind"></span><label class="switch"><span id="caption"></span><input type="checkbox" role="switch" id="toggle"></label></div>
+<div id="facts"></div><div class="row"><p id="description"></p><button id="edit">Edit description</button></div>
+<textarea id="descEdit" rows="2" maxlength="500" aria-label="Datasource description" hidden></textarea>
+<div class="note" id="info" hidden></div>
+</div>
+<details id="config" open>
+<summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Engine configuration<span id="mode" class="counts"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+<div id="fields">
+<label>OIM group<input id="oim" type="text" maxlength="100" autocomplete="off" placeholder="Enter group name"></label>
+<div id="scope"><span>Scope granularity</span><div class="row" id="options"><label><input type="radio" name="granularity" value="schema" id="bySchema">Schema</label><label><input type="radio" name="granularity" value="table" id="byTable">Table</label></div><span id="fixedScope" class="row" hidden></span></div>
+<label>Discovery instructions<textarea id="discovery" maxlength="1200" rows="3" placeholder="Use default discovery rules"></textarea></label>
+<label><span id="queryTitle">SQL generation instructions</span><textarea id="generation" maxlength="1200" rows="3" placeholder="Use default query guidance"></textarea></label>
+</div>
+<div id="settingsActions"><span id="message" aria-live="polite"></span><button class="btn" id="undoConfig">Discard changes</button><button class="btn primary" id="applyConfig">Save changes</button></div>
+</details>
+<div class="row" id="section"><h2 id="heading"></h2><span id="count" class="counts"></span>
+<div id="tools" class="row" hidden><button id="refresh" class="btn">Reload saved status</button><button class="btn primary" disabled title="Adding databases is outside this preview">＋ Add database</button></div></div>
+<section id="browser" hidden><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input type="search" id="search" aria-label="Search databases" placeholder="Search databases by label or Oracle identifier"></label><div id="cards"></div></section>
+<div id="grid"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<div id="bar" class="bar" hidden><strong id="dirty" aria-live="polite"></strong><div class="right"><button class="btn" id="discard">Discard changes</button><button class="btn primary" id="save">Save all changes</button></div></div>
+</article>
+</div>
+<footer id="foot"></footer>
+</main>
+<dialog id="guard" aria-labelledby="ask" aria-describedby="guardText"><h2 id="ask">Save your changes?</h2><p id="guardText"></p><div class="row"><button class="btn" id="stay" autofocus>Stay</button><button class="btn" id="lose">Discard</button><button class="btn primary" id="keep">Save and continue</button></div></dialog>
+<div role="status" id="toast" hidden></div>
+</div>
+<script>
+(()=>{
+const rootEl=document.getElementById('chatql-datasource');
+const $=id=>rootEl.querySelector('#'+id);
+const icons={
+ back:'<path d="M20 12H4m7-7-7 7 7 7"/>',
+ passed:'<circle cx="12" cy="12" r="11" stroke="none"/><path d="m6 12 4 4 8-8" fill="none"/>',
+ db:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0"/>',
+ schema:'<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
+ table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/>',
+ right:'<path d="m9 6 6 6-6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.4"/>',
+ reset:'<path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/>'
+};
+const icon=key=>'<svg aria-hidden="true" viewBox="0 0 24 24">'+icons[key]+'</svg>';
+$('reset').insertAdjacentHTML('afterbegin',icon('reset'));
+const schema=(name,desc,items,on=true)=>({name,desc,on,kind:'Schema',children:items.split(' ').map(item=>{
+ const [name,n]=item.split('/');
+ return {name,n:+n,kind:'Table',on:!name.endsWith('_RECON')};
+})});
+const oracle={name:'DSP Reports',kind:'Datasource',desc:'Customer data and operational reporting for DSP analysts.',on:true,children:[
+ {name:'Customer DB',identifier:'DSP_CUSTOMER',kind:'Database',on:true,desc:'Customer accounts, access rights, preferences and product relationships.',children:[
+ schema('CUSTOMERACCESSENTITLEMENT','Defines which accounts customers can access and which actions they can perform.','ACCOUNTACCESSSETTING/7 ACCOUNTACCESSSETTINGHISTORY/9 ACCOUNTRESTRICTION/19 ACCOUNTRESTRICTION_RECON/14 ALERTACCESSPREFERENCE/7 ALERTMAINTENANCEHISTORY/9 CUSTOMERPREFERENCE/10 CUSTOMERRESTRICTION/15 DELEGATIONAUTHORIZATION/8 PARTYACCESSSETTING/7 PARTYAUTHORIZATION/9 PROFILEAUTHORIZATION/6'),
+ schema('CUSTOMEREVENTHISTORY','Tracks customer activity and changes over time.','EVENT/14 EVENTTYPE/4 EVENTSTATUS/5 EVENTDETAIL/8'),
+ schema('CUSTOMEROFFER','Offers, eligibility and customer responses.','OFFER/8 OFFERDETAIL/9 CUSTOMERRESPONSE/12 CHANNEL/4 ELIGIBILITY/9 OFFERSTATUS/3 OFFERGROUP/5 PRODUCT/12 CAMPAIGN/7 OFFERRULE/8'),
+ schema('CUSTOMERPOSITION','Consolidated account positions by customer.','POSITION/18'),
+ schema('CUSTOMERPRODUCTSERVICES','Products and services linked to each customer.','PRODUCT/10 SERVICE/6 PRODUCTHISTORY/8 SERVICEPLAN/11 ACCOUNTSERVICE/9'),
+ schema('INTERNAL','Internal reconciliation and load tracking.','LOAD_LOG/8 RECONCILIATION/11',false)
+ ]},
+ {name:'Reporting DB',identifier:'DSP_REPORTING',kind:'Database',on:false,desc:'Monthly summaries and operational reporting.',children:[
+ schema('REPORTS','Aggregated figures for business reports.','ACCOUNT_SUMMARY/9 MONTHLY_ACTIVITY/8 CUSTOMER_TOTALS/5'),
+ schema('FINANCE','Financial reporting periods and balances.','PERIOD/5 BALANCE/10'),
+ schema('STAGING','Temporary tables used during report refreshes.','LOAD_BUFFER/5',false)
+ ]}
+]};
+const profiles=[
+{ds:oracle,engine:'Oracle',lang:'SQL',oim:'OIM_DSP_REPORTS',scope:'schema',discovery:'Prefer customer and reporting schemas for account activity. Ask which product the user means when multiple products match.',generation:'Use UPDATEDDATETIME for payment counts unless a posting date is requested. Avoid redundant product filters on product-specific tables.'},
+{ds:{name:'Application Search',desc:'Credit card applications and audit events.',on:true,children:[{name:'applications-latest',kind:'Alias',identifier:'applications-latest',on:true,n:1812,desc:'Latest application records and decisions.'},{name:'application-audit',kind:'Index',identifier:'application-audit',on:false,n:7024,desc:'Application changes and lifecycle events.'}]},engine:'Elasticsearch',lang:'DSL',scope:'Index or alias',oim:'OIM_APPLICATION_SEARCH',discovery:'Prefer the latest applications alias for current status. Use the audit index for changes over time.',generation:'Use the submission timestamp for application trends. Group decisions by their keyword field.'},
+{ds:{name:'Knowledge Graph',desc:'Customer, account and product relationships.',on:false,children:[{name:'Customer graph',identifier:'customer',kind:'Database',on:true,n:28,desc:'Accounts, owners and product relationships.'}]},engine:'Neo4j',lang:'Cypher',scope:'Database and labels',oim:'',discovery:'Start with Customer and Account labels for ownership questions.',generation:'Prefer direct ownership relationships when available. Count distinct customers across joint accounts.'}
+];
+let nodes={},defaults={},idx=0,ds,profile,saved,draft,here,expanded,pending,timer,cfg;
+const initial=profiles.map(p=>({oim:p.oim,scope:p.scope,discovery:p.discovery,generation:p.generation,desc:p.ds.desc}));
+let states=initial.map(config=>({config:{...config},flags:{}}));
+function index(node,id,parent){
+ node.id=id;node.parent=parent;nodes[id]=node;defaults[id]=node.on;
+ node.children?.forEach((x,i)=>index(x,id+'-'+i,node));
+}
+function choose(i){
+ idx=i;profile=profiles[i];ds=profile.ds;nodes={};defaults={};index(ds,'d',null);
+ cfg=states[i].config;ds.desc=cfg.desc; saved={...defaults,...states[i].flags};
+ expanded=new Set(['d-0']);$('search').value='';$('config').open=true;openPage(ds);
+}
+function store(){
+ states[idx].flags={...saved};
+ const snapshot={idx,states};
+ if(JSON.stringify(snapshot).length<12000)window.openai?.setWidgetState?.({modelContent:{datasource:ds.name,scope:cfg.scope},privateContent:snapshot})?.catch(()=>{});
+}
+function restore(data){
+ if(data?.states?.length!==3||!profiles[data.idx]||!data.states.every(x=>x?.flags&&Object.keys(initial[0]).every(k=>typeof x.config?.[k]==='string')))return false;
+ states=structuredClone(data.states);choose(data.idx);return true
+}
+function form(){
+ return {oim:$('oim').value.trim(),scope:idx?profile.scope:$('byTable').checked?'table':'schema',discovery:$('discovery').value,generation:$('generation').value,desc:$('descEdit').value};
+}
+function dirtyConfig(){const f=form();return here===ds&&Object.keys(f).some(k=>cfg[k]!==f[k])}
+function status(){
+ const invalid=saved.d&&!$('oim').value.trim(),dirty=dirtyConfig();
+ $('message').textContent=invalid?'Disable querying before clearing the OIM group.':dirty?'Unsaved changes':!cfg.oim?'Save an OIM group to enable querying.':'';
+ $('message').classList.toggle('error',invalid);$('applyConfig').disabled=!dirty||invalid;$('undoConfig').disabled=!dirty;
+ $('mode').textContent=dirty?'Unsaved':profile.lang;
+ $('toggle').disabled=!cfg.oim&&!saved.d;
+}
+function fill(){
+ for(const id of ['oim','discovery','generation'])$(id).value=cfg[id];
+ $('description').textContent=cfg.desc;$('description').hidden=false;$('descEdit').value=cfg.desc;$('descEdit').hidden=true;$('edit').hidden=false;
+ $('options').hidden=!!idx;$('fixedScope').hidden=!idx;$('fixedScope').textContent=profile.scope;
+ $('bySchema').checked=cfg.scope==='schema';$('byTable').checked=cfg.scope==='table';
+ $('queryTitle').textContent=profile.lang+' generation instructions';status();
+}
+$('edit').onclick=()=>{$('description').hidden=$('edit').hidden=true;$('descEdit').hidden=false;$('config').open=true;$('descEdit').focus()};
+$('fields').oninput=$('descEdit').oninput=status;
+$('undoConfig').onclick=()=>{fill();notify('Changes discarded')};
+function apply(){
+ if(saved.d&&!form().oim)return;
+ Object.assign(cfg,form());ds.desc=cfg.desc;store();fill();notify('Configuration saved');
+}
+$('applyConfig').onclick=apply;
+function notify(s){
+ clearTimeout(timer);$('toast').textContent=s;$('toast').hidden=false;
+ timer=setTimeout(()=>$('toast').hidden=true,2200);
+}
+function changes(){return Object.keys(defaults).filter(id=>saved[id]!==draft[id]).length}
+function button(node,content,klass=''){return '<button class="'+klass+'" data-go="'+node.id+'" title="'+node.name+'">'+content+'</button>'}
+function tree(){
+ if(here===ds)return;
+ $('tree').innerHTML=ds.children.map(db=>{
+ const open=expanded.has(db.id);
+ return '<div class="branch"><div class="'+(db===here?'current':'')+'"><button data-fold="'+db.id+'" aria-expanded="'+open+'" aria-label="Toggle '+db.name+'">'+icon(open?'down':'right')+'</button>'+
+ button(db,icon('db')+db.name+'<span class="num">'+(draft[db.id]?db.children.length:'Off')+'</span>')+'</div>'+
+ (open?db.children.map(s=>button(s,icon('schema')+'<span class="ellipsis">'+s.name+'</span><span class="num">'+(draft[s.id]?s.children.length:'Off')+'</span>',
+ 'indent '+(s===here?'current ':'')+(!draft[s.id]||!draft[db.id]?'faded':''))).join(''):'')+'</div>'
+ }).join('');
+}
+const stages=['Connectivity','Schema','Metadata','Descriptions','Embeddings'];
+function facts(db,description=false){
+ if(idx)return '<p>'+db.desc+'</p><div class="chips"><span>'+db.kind+'</span><span>'+db.n.toLocaleString('en-US')+(idx===1?' fields':' labels')+'</span></div>';
+ const tables=db.children.reduce((n,s)=>n+s.children.length,0);
+ return '<div class="ident">Oracle identifier: '+db.identifier+'</div>'+(description?'<p title="'+db.desc+'">'+db.desc+'</p>':'')+'<div class="chips"><span>'+db.children.length+' schemas</span><span>'+tables+' tables</span><span>0 views</span></div>';
+}
+function cards(){
+ $('cards').innerHTML=ds.children.map(db=>{
+ return '<div class="dbcard" id="row'+db.id+'"><div class="row">'+(idx?'<strong>'+db.name+'</strong>':button(db,db.name))+
+ '<label class="switch">Include in queries<input role="switch" type="checkbox" id="box'+db.id+'" data-child="'+db.id+'" aria-label="Include '+db.name+' in queries"></label></div>'+
+ facts(db,true)+
+ '<div class="stages">'+stages.map(stage=>'<span title="'+stage+' passed">'+icon('passed')+stage+'</span>').join('')+'</div></div>';
+ }).join('')+'<p id="empty" hidden>No databases match your search.</p>';
+ filterCards();
+}
+function filterCards(){
+ const query=$('search').value.toLowerCase().trim();
+ let found=false;
+ for(const db of ds.children){
+ const match=[db.name,db.identifier].some(t=>t.toLowerCase().includes(query));
+ $('row'+db.id).hidden=!match;
+ if(match)found=true;
+ }
+ $('empty').hidden=found;
+}
+$('search').oninput=filterCards;
+$('refresh').insertAdjacentHTML('afterbegin',icon('reset'));
+$('refresh').onclick=()=>{update();notify('Showing saved preview statuses')};
+function openPage(node){
+ here=node;draft={...saved};
+ const root=here===ds,tableView=here.kind==='Schema';
+ if(!root)expanded.add((tableView?here.parent:here).id);
+ rootEl.classList.toggle('detail',root);
+ $('config').hidden=$('edit').hidden=!root;$('descEdit').hidden=true;$('description').hidden=false;$('toggle').disabled=false;
+ if(root)fill();
+ $('layout').classList.toggle('single',root);
+ document.querySelector('aside').hidden=root;
+ $('tools').hidden=$('browser').hidden=!root;
+ $('live').hidden=$('count').hidden=$('grid').hidden=root;
+ $('crumb').innerHTML=root?'<span>Datasources</span>'+icon('right')+'<select id="picker" aria-label="Choose datasource">'+profiles.map((p,i)=>'<option value="'+i+'">'+p.ds.name+'</option>').join('')+'</select>':
+ button(ds,icon('back')+'Back to datasource')+(tableView?icon('right')+button(here.parent,here.parent.name):'');
+ if(root){$('picker').value=idx;$('picker').onchange=()=>{const j=+$('picker').value;$('picker').value=idx;request(()=>{choose(j);store()},profiles[j].ds.name)}}
+ $('title').textContent=here.name;$('kind').textContent=root?profile.engine:here.kind;
+ $('description').textContent=here.desc;
+ $('facts').innerHTML=here.kind==='Database'?facts(here):'';
+ $('caption').textContent=root?'Enable querying':'Include in queries';
+ $('heading').textContent=root?(idx===1?'Targets':'Databases'):tableView?'Tables':'Schemas';
+ $('search').placeholder=idx===1?'Search indices and aliases':'Search databases';$('search').setAttribute('aria-label',$('search').placeholder);
+ $('tools').querySelector('[disabled]').hidden=true;
+ $('cards').innerHTML=$('rows').innerHTML=$('head').innerHTML='';
+ if(root)cards();
+ else{
+ const type=tableView?'Table':'Schema';
+ const count=tableView?'Columns':'Tables';
+ $('head').innerHTML='<tr><th>'+type+' name</th><th>'+count+'</th><th><label title="Select or clear all"><input id="all" type="checkbox" aria-label="Select all '+$('heading').textContent.toLowerCase()+'"><span>Include in queries</span></label></th></tr>';
+ $('rows').innerHTML=here.children.map(x=>{
+ const name=icon(tableView?'table':'schema')+x.name;
+ const entry=tableView?'<span class="entity">'+name+'</span>':button(x,name+icon('right'),'link');
+ return '<tr id="row'+x.id+'"><td>'+entry+'</td><td>'+(tableView?x.n:x.children.length)+'</td><td><label><input id="box'+x.id+'" type="checkbox" data-child="'+x.id+'" aria-label="Include '+x.name+' in queries"></label></td></tr>';
+ }).join('');
+ $('grid').scrollTop=0;
+ }
+ update();
+ window.scrollTo(0,0);
+}
+function update(){
+ tree();
+ const root=here===ds,enabled=draft[here.id],total=here.children.length,selected=here.children.filter(x=>draft[x.id]).length;
+ $('toggle').checked=enabled;
+ $('live').textContent='Datasource querying '+(saved.d?'enabled':'disabled');
+ $('live').classList.toggle('off',!saved.d);
+ $('count').textContent=selected+' of '+total+(enabled||root?' included':' selected');
+ const n=changes();
+ $('bar').hidden=!n;$('dirty').textContent=n+' unsaved '+(here.kind==='Database'?'schema ':'')+'change'+(n===1?'':'s');
+ let note='';
+ if(!saved.d&&!root)note='Querying is off for '+ds.name+'. You can still configure its scope.';
+ else if(here.kind==='Schema'&&!draft[here.parent.id])note=here.parent.name+' is excluded. These selections will apply when you include the database.';
+ if(!root&&!enabled)note+=(note?' ':'')+'This '+here.kind.toLowerCase()+' is excluded. Your selections below are preserved.';
+ $('info').hidden=!note;$('info').innerHTML=note?icon('info')+note:'';
+ if(root){
+ for(const db of ds.children)$('box'+db.id).checked=saved[db.id];
+ }else{
+ $('all').checked=selected===total;$('all').indeterminate=selected>0&&selected<total;$('all').disabled=!enabled;
+ for(const child of here.children){
+ const id=child.id,box=$('box'+id),row=$('row'+id);
+ box.checked=draft[id];box.disabled=!enabled;
+ row.classList.toggle('faded',!enabled||!draft[id]);row.classList.toggle('changed',draft[id]!==saved[id]);
+ }
+ }
+ $('foot').textContent=root?'Switches save immediately.'+(idx?'':' Open a database to choose schemas and tables.'):here.kind==='Database'?'The database switch saves immediately. Save schema changes together.':'Use the database name above to return to its schemas.';
+}
+function save(){
+ saved={...draft};store();update();notify('Query scope saved');
+}
+function navigate(next){
+ if(next===here)return;
+ request(()=>openPage(next),next.name);
+}
+function request(action,name){
+ if(!changes()&&!dirtyConfig()){action();return}
+ pending=action;$('keep').disabled=here===ds&&$('applyConfig').disabled;
+ $('guardText').textContent='Save changes to '+here.name+' before opening '+name+'?';
+ $('guard').showModal();
+}
+rootEl.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.go)navigate(nodes[b.dataset.go]);
+ const fold=b.dataset.fold;
+ if(fold){if(expanded.has(fold))expanded.delete(fold);else expanded.add(fold);tree();document.querySelector('[data-fold="'+fold+'"]').focus()}
+});
+rootEl.addEventListener('change',e=>{
+ const x=e.target;
+ if(x.id==='all')here.children.forEach(c=>draft[c.id]=x.checked);
+ else{
+ const node=x.id==='toggle'?here:nodes[x.dataset.child];
+ if(!node)return;
+ if(node===ds&&x.checked&&(!cfg.oim||!form().oim)){x.checked=false;notify('Save an OIM group first');return}
+ draft[node.id]=x.checked;
+ if(node===ds||node.kind==='Database'){
+ // Commit just this switch, leaving any pending schema edits in the draft.
+ saved[node.id]=x.checked;
+ if(node===ds)status();
+ store();
+ notify(node===ds?(x.checked?'Datasource querying enabled':'Datasource querying disabled'):
+ node.name+(x.checked?' included in query scope':' excluded from query scope'));
+ }
+ }
+ update();
+});
+$('discard').onclick=()=>{draft={...saved};update();notify('Changes discarded')};
+$('save').onclick=save;
+$('stay').onclick=()=>$('guard').close();
+$('lose').onclick=()=>{$('guard').close();pending();notify('Changes discarded')};
+$('keep').onclick=()=>{$('guard').close();if(here===ds)apply();else save();pending()};
+$('reset').onclick=()=>{
+ states=initial.map(config=>({config:{...config},flags:{}}));choose(0);store();notify('Preview reset');
+};
+window.addEventListener('openai:set_globals',e=>{if(!changes()&&!dirtyConfig())restore(e.detail?.globals?.widgetState?.privateContent)});
+if(!restore(window.openai?.widgetState?.privateContent))choose(0);
+})();
+</script>
+</html>
